@@ -15,7 +15,7 @@ const createApp = (): express.Application => {
   app.options('*', (_req, res) => {
     res.header('Access-Control-Allow-Origin', '*');
     res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS, PATCH');
-    res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization, Accept');
+    res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization, Accept, x-seed-secret');
     res.sendStatus(204);
   });
 
@@ -24,7 +24,7 @@ const createApp = (): express.Application => {
     cors({
       origin: '*',
       methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
-      allowedHeaders: ['Content-Type', 'Authorization', 'Accept'],
+      allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'x-seed-secret'],
       credentials: false,
       preflightContinue: false,
       optionsSuccessStatus: 204,

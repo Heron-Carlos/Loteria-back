@@ -1,7 +1,7 @@
 export interface Bet {
   id: string;
   playerName: string;
-  gameType: 'Mega' | 'Quina';
+  gameType: 'Mega' | 'Quina' | 'Mega15';
   selectedNumbers: number[];
   isPaid: boolean;
   partnerId: string;

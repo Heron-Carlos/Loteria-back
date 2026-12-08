@@ -2,7 +2,7 @@ import { Bet } from '../../domain/entities/Bet.entity';
 
 export type CreateBetRequest = {
   playerName: string;
-  gameType: 'Mega' | 'Quina';
+  gameType: 'Mega' | 'Quina' | 'Mega15';
   selectedNumbers: number[];
   partnerId: string;
 };

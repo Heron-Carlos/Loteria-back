@@ -15,6 +15,7 @@ export class GetAllPartnersUseCase {
       partners.map(async (partner) => {
         let megaSigla = '';
         let quinaSigla = '';
+        let mega15Sigla = '';
 
         if (partner.partnerId) {
           const megaSiglas = await this.partnerSiglaRepository.findByPartnerIdAndGameType(
@@ -25,9 +26,14 @@ export class GetAllPartnersUseCase {
             partner.partnerId,
             'Quina'
           );
+          const mega15Siglas = await this.partnerSiglaRepository.findByPartnerIdAndGameType(
+            partner.partnerId,
+            'Mega15'
+          );
 
           megaSigla = megaSiglas.length > 0 ? megaSiglas[0].sigla : '';
           quinaSigla = quinaSiglas.length > 0 ? quinaSiglas[0].sigla : '';
+          mega15Sigla = mega15Siglas.length > 0 ? mega15Siglas[0].sigla : '';
         }
 
         return {
@@ -36,6 +42,7 @@ export class GetAllPartnersUseCase {
           username: partner.username,
           megaSigla,
           quinaSigla,
+          mega15Sigla,
         };
       })
     );

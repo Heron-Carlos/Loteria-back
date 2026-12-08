@@ -78,9 +78,11 @@ npm start
 ## Regras de Negócio
 
 - **Mega**: 10 números entre 1 e 60
+- **Mega15**: 15 números entre 1 e 60
 - **Quina**: 10 números entre 1 e 80
 - Cada aposta deve estar associada a um PartnerId
 - Apenas o dono da aposta pode atualizar ou excluir
+- Partners precisam de sigla Mega15 em `partner_siglas` (ver `scripts/seed-mega15-siglas.sql`) antes do go-live
 
 ## API Endpoints
 

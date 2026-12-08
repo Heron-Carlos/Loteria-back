@@ -24,7 +24,7 @@ export class PartnerSiglaRepository implements IPartnerSiglaRepository {
     return partnerSigla;
   }
 
-  async findByPartnerId(partnerId: string, gameType?: 'Mega' | 'Quina'): Promise<PartnerSigla[]> {
+  async findByPartnerId(partnerId: string, gameType?: 'Mega' | 'Quina' | 'Mega15'): Promise<PartnerSigla[]> {
     const connection = getDatabaseConnection();
 
     let query = `
@@ -46,7 +46,7 @@ export class PartnerSiglaRepository implements IPartnerSiglaRepository {
     return result.rows.map((row) => this.mapRowToPartnerSigla(row));
   }
 
-  async findByPartnerIdAndGameType(partnerId: string, gameType: 'Mega' | 'Quina'): Promise<PartnerSigla[]> {
+  async findByPartnerIdAndGameType(partnerId: string, gameType: 'Mega' | 'Quina' | 'Mega15'): Promise<PartnerSigla[]> {
     return this.findByPartnerId(partnerId, gameType);
   }
 
