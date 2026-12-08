@@ -26,7 +26,7 @@ async function main(): Promise<void> {
     console.table(before.rows);
 
     const eligible = await client.query(`
-      SELECT ps.partner_id, ps.sigla AS mega_sigla, ps.sigla || '15' AS mega15_sigla
+      SELECT ps.partner_id, ps.sigla AS mega_sigla, ps.sigla AS mega15_sigla
       FROM partner_siglas ps
       WHERE ps.game_type = 'Mega'
         AND ps.deleted_at IS NULL
@@ -37,7 +37,7 @@ async function main(): Promise<void> {
             AND existing.deleted_at IS NULL
         )
     `);
-    console.log('=== WILL INSERT (Mega15) ===');
+    console.log('=== WILL INSERT (Mega15, same sigla as Mega) ===');
     console.table(eligible.rows);
 
     const insert = await client.query(`
@@ -46,7 +46,7 @@ async function main(): Promise<void> {
         gen_random_uuid(),
         ps.partner_id,
         'Mega15',
-        ps.sigla || '15',
+        ps.sigla,
         NOW(),
         NOW(),
         NULL
@@ -66,6 +66,23 @@ async function main(): Promise<void> {
     console.table(insert.rows);
     console.log('rows inserted:', insert.rowCount);
 
+    const updated = await client.query(`
+      UPDATE partner_siglas AS mega15
+      SET
+        sigla = mega.sigla,
+        updated_at = NOW()
+      FROM partner_siglas AS mega
+      WHERE mega15.partner_id = mega.partner_id
+        AND mega15.game_type = 'Mega15'
+        AND mega.game_type = 'Mega'
+        AND mega15.deleted_at IS NULL
+        AND mega.deleted_at IS NULL
+        AND mega15.sigla IS DISTINCT FROM mega.sigla
+      RETURNING mega15.partner_id, mega15.game_type, mega15.sigla
+    `);
+    console.log('=== UPDATED (aligned with Mega) ===');
+    console.table(updated.rows);
+
     const afterMega15 = await client.query(`
       SELECT partner_id, game_type, sigla
       FROM partner_siglas
@@ -76,7 +93,7 @@ async function main(): Promise<void> {
     console.table(afterMega15.rows);
 
     await client.query('COMMIT');
-    console.log('COMMIT OK — nothing deleted/updated, only Mega15 inserts.');
+    console.log('COMMIT OK — Mega15 siglas match Mega. Nothing deleted.');
   } catch (error) {
     await client.query('ROLLBACK');
     const message = error instanceof Error ? error.message : String(error);

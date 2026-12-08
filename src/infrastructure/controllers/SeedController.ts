@@ -13,13 +13,14 @@ export class SeedController {
     try {
       const connection = getDatabaseConnection();
 
-      const result = await connection.query(`
+      // Mega15 uses the same sigla as Mega (e.g. JE, not JE15).
+      const insert = await connection.query(`
         INSERT INTO partner_siglas (id, partner_id, game_type, sigla, created_at, updated_at, deleted_at)
         SELECT
           gen_random_uuid(),
           ps.partner_id,
           'Mega15',
-          ps.sigla || '15',
+          ps.sigla,
           NOW(),
           NOW(),
           NULL
@@ -36,6 +37,21 @@ export class SeedController {
         RETURNING partner_id, game_type, sigla
       `);
 
+      const updated = await connection.query(`
+        UPDATE partner_siglas AS mega15
+        SET
+          sigla = mega.sigla,
+          updated_at = NOW()
+        FROM partner_siglas AS mega
+        WHERE mega15.partner_id = mega.partner_id
+          AND mega15.game_type = 'Mega15'
+          AND mega.game_type = 'Mega'
+          AND mega15.deleted_at IS NULL
+          AND mega.deleted_at IS NULL
+          AND mega15.sigla IS DISTINCT FROM mega.sigla
+        RETURNING mega15.partner_id, mega15.game_type, mega15.sigla
+      `);
+
       const allMega15 = await connection.query(`
         SELECT partner_id, game_type, sigla
         FROM partner_siglas
@@ -44,9 +60,11 @@ export class SeedController {
       `);
 
       res.json({
-        message: 'Seed Mega15 concluído. Nenhuma linha existente foi apagada ou alterada.',
-        insertedCount: result.rowCount ?? 0,
-        inserted: result.rows,
+        message: 'Seed Mega15 concluído. Siglas alinhadas com a Mega. Nada foi apagado.',
+        insertedCount: insert.rowCount ?? 0,
+        inserted: insert.rows,
+        updatedCount: updated.rowCount ?? 0,
+        updated: updated.rows,
         allMega15: allMega15.rows,
       });
     } catch (error) {
