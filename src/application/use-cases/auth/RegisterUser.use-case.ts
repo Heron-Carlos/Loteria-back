@@ -50,6 +50,15 @@ export class RegisterUserUseCase {
         sigla: input.megaSigla,
       };
       await this.partnerSiglaRepository.create(megaSigla);
+
+      // Mega15 uses the same sigla as Mega
+      const mega15Sigla: PartnerSigla = {
+        id: randomUUID(),
+        partnerId: newPartner.id,
+        gameType: 'Mega15',
+        sigla: input.megaSigla,
+      };
+      await this.partnerSiglaRepository.create(mega15Sigla);
     }
 
     if (input.quinaSigla) {
@@ -60,16 +69,6 @@ export class RegisterUserUseCase {
         sigla: input.quinaSigla,
       };
       await this.partnerSiglaRepository.create(quinaSigla);
-    }
-
-    if (input.mega15Sigla) {
-      const mega15Sigla: PartnerSigla = {
-        id: randomUUID(),
-        partnerId: newPartner.id,
-        gameType: 'Mega15',
-        sigla: input.mega15Sigla,
-      };
-      await this.partnerSiglaRepository.create(mega15Sigla);
     }
 
     return createdUser;

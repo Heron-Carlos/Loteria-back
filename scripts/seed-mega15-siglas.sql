@@ -1,27 +1,13 @@
 -- Seed Mega15 siglas for existing partners.
--- BEFORE RUNNING: replace REPLACE_MEGA15_SIGLA with the real sigla per partner.
--- Partners without a Mega15 sigla will not resolve on /:username/mega15 links.
+-- Mega15 uses the SAME sigla as Mega (e.g. JE, not JE15).
 
--- Example (one partner):
--- INSERT INTO partner_siglas (id, partner_id, game_type, sigla, created_at, updated_at, deleted_at)
--- SELECT gen_random_uuid(), p.id, 'Mega15', 'REPLACE_MEGA15_SIGLA', NOW(), NOW(), NULL
--- FROM partners p
--- WHERE p.id = 'PARTNER_UUID_HERE'
---   AND NOT EXISTS (
---     SELECT 1 FROM partner_siglas ps
---     WHERE ps.partner_id = p.id
---       AND ps.game_type = 'Mega15'
---       AND ps.deleted_at IS NULL
---   );
-
--- Template: insert Mega15 for ALL partners that already have a Mega sigla,
--- using a placeholder that MUST be edited per partner (or update after insert).
+-- Insert Mega15 for partners that have Mega and still lack Mega15
 INSERT INTO partner_siglas (id, partner_id, game_type, sigla, created_at, updated_at, deleted_at)
 SELECT
   gen_random_uuid(),
   ps.partner_id,
   'Mega15',
-  ps.sigla || '15',
+  ps.sigla,
   NOW(),
   NOW(),
   NULL
@@ -36,5 +22,18 @@ WHERE ps.game_type = 'Mega'
       AND existing.deleted_at IS NULL
   );
 
--- Review and adjust siglas after insert:
--- SELECT partner_id, game_type, sigla FROM partner_siglas WHERE game_type = 'Mega15' AND deleted_at IS NULL;
+-- Align existing Mega15 siglas with Mega (fixes JE15 -> JE, etc.)
+UPDATE partner_siglas AS mega15
+SET
+  sigla = mega.sigla,
+  updated_at = NOW()
+FROM partner_siglas AS mega
+WHERE mega15.partner_id = mega.partner_id
+  AND mega15.game_type = 'Mega15'
+  AND mega.game_type = 'Mega'
+  AND mega15.deleted_at IS NULL
+  AND mega.deleted_at IS NULL
+  AND mega15.sigla IS DISTINCT FROM mega.sigla;
+
+-- Review:
+-- SELECT partner_id, game_type, sigla FROM partner_siglas WHERE game_type IN ('Mega', 'Mega15') AND deleted_at IS NULL ORDER BY partner_id, game_type;
