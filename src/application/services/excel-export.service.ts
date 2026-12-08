@@ -8,20 +8,64 @@ const formatSequentialNumber = (num: number): string => {
 const formatPlayerNameForDisplay = (playerName: string): string => {
   const trimmed = playerName.trim();
   const match = trimmed.match(/^(.+?)\s+(\d+)$/);
-  
+
   if (match) {
     const baseName = match[1].trim();
     const number = parseInt(match[2], 10);
     return `${baseName} ${formatSequentialNumber(number)}`;
   }
-  
+
   return trimmed;
+};
+
+const columnLetter = (colIndex: number): string => {
+  let letter = '';
+  let n = colIndex;
+  while (n > 0) {
+    const rem = (n - 1) % 26;
+    letter = String.fromCharCode(65 + rem) + letter;
+    n = Math.floor((n - 1) / 26);
+  }
+  return letter;
+};
+
+const getSiglaForBet = (
+  gameType: Bet['gameType'],
+  megaSigla: string,
+  quinaSigla: string,
+  mega15Sigla: string
+): string => {
+  if (gameType === 'Mega') return megaSigla;
+  if (gameType === 'Mega15') return mega15Sigla;
+  return quinaSigla;
+};
+
+const getMaxForGameType = (gameType: Bet['gameType']): number => {
+  return gameType === 'Quina' ? 80 : 60;
+};
+
+const buildValidationFormula = (rowNum: number, numberColumns: number, maxNumber: number): string => {
+  const firstNumberCol = 3;
+  const lastNumberCol = 2 + numberColumns;
+  const firstLetter = columnLetter(firstNumberCol);
+  const lastLetter = columnLetter(lastNumberCol);
+
+  const ascendingParts: string[] = [`${firstLetter}${rowNum}<1`];
+  for (let col = firstNumberCol + 1; col <= lastNumberCol; col++) {
+    const prev = columnLetter(col - 1);
+    const curr = columnLetter(col);
+    ascendingParts.push(`${curr}${rowNum}<=${prev}${rowNum}`);
+  }
+  ascendingParts.push(`${lastLetter}${rowNum}>${maxNumber}`);
+
+  return `IF(B${rowNum}="","",IF(OR(${ascendingParts.join(',')}),"Corrigir Números","Aposta Ok"))`;
 };
 
 export const generateExcel = (
   bets: Bet[],
   megaSigla: string,
-  quinaSigla: string
+  quinaSigla: string,
+  mega15Sigla: string
 ): Promise<Buffer> => {
   const workbook = new ExcelJS.Workbook();
   const worksheet = workbook.addWorksheet('Apostas');
@@ -30,6 +74,11 @@ export const generateExcel = (
     return workbook.xlsx.writeBuffer().then((buffer) => Buffer.from(buffer));
   }
 
+  const hasMega15 = bets.some((bet) => bet.gameType === 'Mega15');
+  const numberColumns = hasMega15 ? 15 : 10;
+  const validationCol = 3 + numberColumns;
+  const paymentCol = 4 + numberColumns;
+  const lastCol = paymentCol;
   const lastRow = bets.length + 1;
 
   const defaultFont = { name: 'Calibri', size: 11, bold: true };
@@ -45,10 +94,10 @@ export const generateExcel = (
   const headerRow = worksheet.getRow(1);
   headerRow.getCell(1).value = '#';
   headerRow.getCell(2).value = 'Nome';
-  for (let i = 1; i <= 10; i++) {
+  for (let i = 1; i <= numberColumns; i++) {
     headerRow.getCell(i + 2).value = i.toString().padStart(2, '0');
   }
-  headerRow.getCell(14).value = 'Pagamento';
+  headerRow.getCell(paymentCol).value = 'Pagamento';
 
   headerRow.font = defaultFont;
   headerRow.alignment = defaultAlignment;
@@ -61,13 +110,12 @@ export const generateExcel = (
     const rowNum = i + 2;
     const row = worksheet.getRow(rowNum);
 
-    // Valores
     row.getCell(1).value = i + 1;
-    const currentSigla = bet.gameType === 'Mega' ? megaSigla : quinaSigla;
+    const currentSigla = getSiglaForBet(bet.gameType, megaSigla, quinaSigla, mega15Sigla);
     const formattedPlayerName = formatPlayerNameForDisplay(bet.playerName);
     row.getCell(2).value = `${currentSigla} ${formattedPlayerName.toUpperCase()}`.trim();
 
-    for (let j = 0; j < 10; j++) {
+    for (let j = 0; j < numberColumns; j++) {
       const number = bet.selectedNumbers[j];
       const cell = row.getCell(j + 3);
       if (number) {
@@ -78,9 +126,11 @@ export const generateExcel = (
       }
     }
 
-    const validationFormula = `IF(B${rowNum}="","",IF(OR(C${rowNum}<1,D${rowNum}<=C${rowNum},E${rowNum}<=D${rowNum},F${rowNum}<=E${rowNum},G${rowNum}<=F${rowNum},H${rowNum}<=G${rowNum},I${rowNum}<=H${rowNum},J${rowNum}<=I${rowNum},K${rowNum}<=J${rowNum},L${rowNum}<=K${rowNum},L${rowNum}>80),"Corrigir Números","Aposta Ok"))`;
-    row.getCell(13).value = { formula: validationFormula };
-    row.getCell(14).value = bet.isPaid ? 'PAGO' : '';
+    const maxNumber = getMaxForGameType(bet.gameType);
+    row.getCell(validationCol).value = {
+      formula: buildValidationFormula(rowNum, numberColumns, maxNumber),
+    };
+    row.getCell(paymentCol).value = bet.isPaid ? 'PAGO' : '';
     row.font = defaultFont;
     row.alignment = defaultAlignment;
     row.eachCell((cell) => {
@@ -91,15 +141,14 @@ export const generateExcel = (
     row.getCell(2).alignment = { horizontal: 'left', vertical: 'middle' };
 
     if (bet.isPaid) {
-      row.getCell(14).font = redFont;
+      row.getCell(paymentCol).font = redFont;
     }
   }
 
-  const columnWidths: number[] = [];
-  for (let col = 1; col <= 14; col++) {
+  for (let col = 1; col <= lastCol; col++) {
     let maxLength = 0;
     const column = worksheet.getColumn(col);
-    
+
     const headerCell = worksheet.getCell(1, col);
     const headerValue = headerCell.value?.toString() || '';
     if (headerValue.length > maxLength) {
@@ -118,12 +167,12 @@ export const generateExcel = (
     }
 
     if (maxLength > 0) {
-      columnWidths[col] = Math.min(maxLength + 2, 50);
-      column.width = columnWidths[col];
+      column.width = Math.min(maxLength + 2, 50);
     }
   }
 
-  const validationRange = `M2:M${lastRow}`;
+  const validationLetter = columnLetter(validationCol);
+  const validationRange = `${validationLetter}2:${validationLetter}${lastRow}`;
   worksheet.addConditionalFormatting({
     ref: validationRange,
     rules: [
@@ -158,4 +207,3 @@ export const generateExcel = (
 
   return workbook.xlsx.writeBuffer().then((buffer) => Buffer.from(buffer));
 };
-

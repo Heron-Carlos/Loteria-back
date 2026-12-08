@@ -2,13 +2,15 @@ import { IUserRepository } from '../../../domain/interfaces/IUserRepository.inte
 import { IPartnerSiglaRepository } from '../../../domain/interfaces/IPartnerSiglaRepository.interface';
 import { PartnerDto } from '../../types/auth.types';
 
+type PartnerGameType = 'Mega' | 'Quina' | 'Mega15';
+
 export class GetPartnerByUsernameUseCase {
   constructor(
     private readonly userRepository: IUserRepository,
     private readonly partnerSiglaRepository: IPartnerSiglaRepository
   ) {}
 
-  async execute(username: string, gameType: 'Mega' | 'Quina'): Promise<PartnerDto | null> {
+  async execute(username: string, gameType: PartnerGameType): Promise<PartnerDto | null> {
     const user = await this.userRepository.findByUsername(username);
 
     if (!user) {
@@ -20,28 +22,30 @@ export class GetPartnerByUsernameUseCase {
       return null;
     }
 
-    const [gameSiglas, otherGameSiglas] = await Promise.all([
-      this.partnerSiglaRepository.findByPartnerIdAndGameType(user.partnerId, gameType),
-      this.partnerSiglaRepository.findByPartnerIdAndGameType(
-        user.partnerId,
-        gameType === 'Mega' ? 'Quina' : 'Mega'
-      ),
+    const [megaSiglas, quinaSiglas, mega15Siglas] = await Promise.all([
+      this.partnerSiglaRepository.findByPartnerIdAndGameType(user.partnerId, 'Mega'),
+      this.partnerSiglaRepository.findByPartnerIdAndGameType(user.partnerId, 'Quina'),
+      this.partnerSiglaRepository.findByPartnerIdAndGameType(user.partnerId, 'Mega15'),
     ]);
 
-    const gameSigla = gameSiglas[0]?.sigla ?? '';
-    if (!gameSigla) {
+    const megaSigla = megaSiglas[0]?.sigla ?? '';
+    const quinaSigla = quinaSiglas[0]?.sigla ?? '';
+    const mega15Sigla = mega15Siglas[0]?.sigla ?? '';
+
+    const requestedSigla =
+      gameType === 'Mega' ? megaSigla : gameType === 'Quina' ? quinaSigla : mega15Sigla;
+
+    if (!requestedSigla) {
       return null;
     }
-
-    const otherGameSigla = otherGameSiglas[0]?.sigla ?? '';
 
     return {
       id: user.id,
       partnerId: user.partnerId,
       username: user.username,
-      megaSigla: gameType === 'Mega' ? gameSigla : otherGameSigla,
-      quinaSigla: gameType === 'Quina' ? gameSigla : otherGameSigla,
+      megaSigla,
+      quinaSigla,
+      mega15Sigla,
     };
   }
 }
-

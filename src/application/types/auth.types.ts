@@ -10,6 +10,7 @@ export type LoginResponse = {
   role: string;
   megaSigla: string;
   quinaSigla: string;
+  mega15Sigla: string;
 };
 
 export type RegisterRequest = {
@@ -18,6 +19,7 @@ export type RegisterRequest = {
   role?: 'Partner' | 'Admin';
   megaSigla: string;
   quinaSigla: string;
+  mega15Sigla: string;
 };
 
 export type PartnerDto = {
@@ -26,5 +28,6 @@ export type PartnerDto = {
   username: string;
   megaSigla: string;
   quinaSigla: string;
+  mega15Sigla: string;
 };
 

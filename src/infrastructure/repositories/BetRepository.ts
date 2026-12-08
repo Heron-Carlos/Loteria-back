@@ -187,7 +187,8 @@ export class BetRepository implements IBetRepository {
         COUNT(*) FILTER (WHERE is_paid = true) as paid,
         COUNT(*) FILTER (WHERE is_paid = false) as pending,
         COUNT(*) FILTER (WHERE game_type = 'Mega') as mega,
-        COUNT(*) FILTER (WHERE game_type = 'Quina') as quina
+        COUNT(*) FILTER (WHERE game_type = 'Quina') as quina,
+        COUNT(*) FILTER (WHERE game_type = 'Mega15') as mega15
       FROM bets
       WHERE partner_id = $1 AND deleted_at IS NULL
     `;
@@ -201,6 +202,7 @@ export class BetRepository implements IBetRepository {
       pending: parseInt(row.pending, 10),
       mega: parseInt(row.mega, 10),
       quina: parseInt(row.quina, 10),
+      mega15: parseInt(row.mega15, 10),
     };
   }
 

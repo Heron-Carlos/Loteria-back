@@ -28,6 +28,7 @@ export class AuthenticateUseCase {
 
     let megaSigla = '';
     let quinaSigla = '';
+    let mega15Sigla = '';
 
     if (user.partnerId) {
       const megaSiglas = await this.partnerSiglaRepository.findByPartnerIdAndGameType(
@@ -38,9 +39,14 @@ export class AuthenticateUseCase {
         user.partnerId,
         'Quina'
       );
+      const mega15Siglas = await this.partnerSiglaRepository.findByPartnerIdAndGameType(
+        user.partnerId,
+        'Mega15'
+      );
 
       megaSigla = megaSiglas.length > 0 ? megaSiglas[0].sigla : '';
       quinaSigla = quinaSiglas.length > 0 ? quinaSiglas[0].sigla : '';
+      mega15Sigla = mega15Siglas.length > 0 ? mega15Siglas[0].sigla : '';
     }
 
     const response: LoginResponse = {
@@ -50,6 +56,7 @@ export class AuthenticateUseCase {
       role: user.role,
       megaSigla,
       quinaSigla,
+      mega15Sigla,
     };
 
     return response;

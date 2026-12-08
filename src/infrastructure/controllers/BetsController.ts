@@ -114,9 +114,14 @@ export class BetsController {
       partnerId,
       'Quina'
     );
+    const mega15Siglas = await this.partnerSiglaRepository.findByPartnerIdAndGameType(
+      partnerId,
+      'Mega15'
+    );
 
     const megaSigla = megaSiglas.length > 0 ? megaSiglas[0].sigla : '';
     const quinaSigla = quinaSiglas.length > 0 ? quinaSiglas[0].sigla : '';
+    const mega15Sigla = mega15Siglas.length > 0 ? mega15Siglas[0].sigla : '';
 
     const gameType = req.query.gameType as string | undefined;
     const isPaidQuery = req.query.isPaid as string | undefined;
@@ -142,7 +147,7 @@ export class BetsController {
       return;
     }
 
-    const buffer = await generateExcel(bets, megaSigla, quinaSigla);
+    const buffer = await generateExcel(bets, megaSigla, quinaSigla, mega15Sigla);
 
     // Gera nome do arquivo baseado nos filtros
     let filename = 'apostas';

@@ -20,6 +20,7 @@ export type BetStats = {
   pending: number;
   mega: number;
   quina: number;
+  mega15: number;
 };
 
 export interface IBetRepository {

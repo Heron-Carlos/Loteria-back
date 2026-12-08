@@ -95,7 +95,7 @@ export class AuthController {
   getPartnerByUsername = async (req: Request, res: Response): Promise<void> => {
     try {
       const username = req.params.username;
-      const gameType = req.query.gameType as 'Mega' | 'Quina' | undefined;
+      const gameType = req.query.gameType as 'Mega' | 'Quina' | 'Mega15' | undefined;
 
       if (!username) {
         res.status(400).json({
@@ -104,9 +104,9 @@ export class AuthController {
         return;
       }
 
-      if (!gameType || (gameType !== 'Mega' && gameType !== 'Quina')) {
+      if (!gameType || (gameType !== 'Mega' && gameType !== 'Quina' && gameType !== 'Mega15')) {
         res.status(400).json({
-          message: 'gameType é obrigatório e deve ser "Mega" ou "Quina".',
+          message: 'gameType é obrigatório e deve ser "Mega", "Quina" ou "Mega15".',
         });
         return;
       }

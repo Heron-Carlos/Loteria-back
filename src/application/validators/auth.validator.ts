@@ -13,6 +13,7 @@ export const registerSchema = z.object({
   role: z.enum(['Partner', 'Admin']).optional(),
   megaSigla: z.string().min(1, 'MegaSigla é obrigatória'),
   quinaSigla: z.string().min(1, 'QuinaSigla é obrigatória'),
+  mega15Sigla: z.string().min(1, 'Mega15Sigla é obrigatória'),
 });
 
 export type RegisterInput = z.infer<typeof registerSchema>;
